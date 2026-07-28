@@ -1,3 +1,5 @@
+from skills import JOB_SKILLS
+from utils import preprocess_resume, match_skills
 import streamlit as st
 import joblib
 
@@ -26,6 +28,11 @@ resume_text = st.text_area(
     height=250
 )
 
+selected_role = st.selectbox(
+    "Select Graduate Role",
+    list(JOB_SKILLS.keys())
+)
+
 if st.button("Analyze Resume"):
 
     if resume_text.strip() == "":
@@ -43,6 +50,11 @@ if st.button("Analyze Resume"):
 
         confidence = max(probability) * 100
 
+        matched, missing = match_skills(
+    resume_text,
+    JOB_SKILLS[selected_role]
+)
+
         if prediction == 1:
             st.success("✅ FIT")
         else:
@@ -52,3 +64,28 @@ if st.button("Analyze Resume"):
             "Confidence Score",
             f"{confidence:.2f}%"
         )
+
+        st.subheader("Matched Skills")
+
+if matched:
+    for skill in matched:
+        st.success(f"✔ {skill}")
+else:
+    st.info("No matching skills found.")
+
+    st.subheader("Missing Skills")
+
+if missing:
+    for skill in missing:
+        st.warning(f"✘ {skill}")
+
+        st.subheader("Recommendation")
+
+if prediction == 1 and confidence >= 70:
+    st.success(
+        "Candidate meets most requirements. Recommend proceeding to interview."
+    )
+else:
+    st.error(
+        "Candidate does not currently meet enough requirements for this role."
+    )
