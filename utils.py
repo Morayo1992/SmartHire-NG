@@ -32,19 +32,16 @@ def preprocess_resume(text):
     text = remove_stopwords(text)
     return text
 
-    def match_skills(resume_text, required_skills):
 
+def match_skills(resume_text, required_skills):
     resume_text = resume_text.lower()
 
     matched = []
-
     missing = []
 
     for skill in required_skills:
-
         if skill.lower() in resume_text:
             matched.append(skill)
-
         else:
             missing.append(skill)
 
