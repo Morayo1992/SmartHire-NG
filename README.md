@@ -236,21 +236,29 @@ streamlit run app.py
 
 ---
 
-## Screenshots
+## Application Preview
 
-### Home Page
+### 🏠 Home Page
 
-*(Add screenshot here)*
-
-### Prediction Result
-
-*(Add screenshot here)*
-
-### Skill Matching
-
-*(Add screenshot here)*
+![Home Page](assets/Homepage.png)
 
 ---
+
+### 🏠 Home Page (Alternative View)
+
+![Home Page 2](assets/Homepage1.png)
+
+---
+
+### ✅ FIT Prediction
+
+![FIT Prediction](assets/Fit_prediction.png)
+
+---
+
+### ❌ NOT FIT Prediction
+
+![NOT FIT Prediction](assets/Not_fit_prediction.png)
 
 ## Author
 

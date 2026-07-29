@@ -1,4 +1,84 @@
 import streamlit as st
+
+st.markdown("""
+<style>
+
+/* Main app */
+.main {
+    padding-top: 2rem;
+}
+
+/* Buttons */
+.stButton > button {
+    width: 100%;
+    background-color: #0F62FE;
+    color: white;
+    border-radius: 10px;
+    border: none;
+    padding: 0.7rem;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.stButton > button:hover {
+    background-color: #0043CE;
+    color: white;
+}
+
+/* Text Area */
+textarea {
+    border-radius: 12px !important;
+}
+
+/* Select Box */
+.stSelectbox {
+    border-radius: 10px;
+}
+
+/* Metric Card */
+[data-testid="stMetric"] {
+    background-color: #F8F9FA;
+    border: 1px solid #E6E6E6;
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+}
+
+/* Success Messages */
+[data-testid="stSuccess"] {
+    border-radius: 10px;
+}
+
+/* Warning Messages */
+[data-testid="stWarning"] {
+    border-radius: 10px;
+}
+
+/* Error Messages */
+[data-testid="stError"] {
+    border-radius: 10px;
+}
+
+/* Info Messages */
+[data-testid="stInfo"] {
+    border-radius: 10px;
+}
+
+h1 {
+    color: #0F62FE;
+}
+
+h2, h3 {
+    color: #333333;
+}
+
+footer {
+    visibility: hidden;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
 import joblib
 
 from utils import preprocess_resume, match_skills
@@ -23,28 +103,30 @@ st.set_page_config(
 # Header
 # ----------------------------
 st.title("🇳🇬 SmartHire NG")
-st.subheader("AI Resume Screening for Graduate Recruitment")
 
-st.markdown(
-"""
-Welcome to **SmartHire NG**.
+st.subheader("AI-Powered Resume Screening System")
 
-This application helps recruiters screen graduate resumes using
-Machine Learning and skill matching.
+st.markdown("""
+Welcome to **SmartHire NG**, an intelligent resume screening application designed
+to help recruiters evaluate graduate candidates using **Machine Learning** and
+**skill matching**.
 
-**How it works**
-1. Select a graduate role.
-2. Paste the candidate's resume.
-3. Click **Analyze Resume**.
-4. View the prediction, confidence score and matched skills.
-"""
+### How it works
+1. 🎯 Select a graduate job role.
+2. 📄 Paste the candidate's resume.
+3. 🔍 Click **Analyze Resume**.
+4. 📊 Review the prediction, confidence score, matched skills, and recommendation.
+""")
+
+st.info(
+    "💡 Tip: For the best results, use a resume that includes education, technical skills, projects, certifications, and work experience."
 )
 
 # ----------------------------
 # Role Selection
 # ----------------------------
 selected_role = st.selectbox(
-    "Select Graduate Role",
+    "🎯 Select Job Role",
     list(JOB_SKILLS.keys())
 )
 
@@ -52,18 +134,20 @@ selected_role = st.selectbox(
 # Resume Input
 # ----------------------------
 resume_text = st.text_area(
-    "Paste Resume",
+    "📄 Paste Candidate Resume",
     height=250,
     placeholder="Paste the candidate's resume here..."
 )
 
+st.divider()
+
 # ----------------------------
 # Prediction
 # ----------------------------
-if st.button("Analyze Resume"):
+if st.button("🔍 Analyze Resume"):
 
     if not resume_text.strip():
-        st.warning("Please paste a resume.")
+        st.warning("⚠ Please paste a candidate's resume before analyzing.")
         st.stop()
 
     cleaned = preprocess_resume(resume_text)
@@ -88,16 +172,17 @@ if st.button("Analyze Resume"):
     with col1:
 
         if prediction == 1:
-            st.success("✅ FIT")
+            st.success("✅ Candidate is FIT for the selected role")
         else:
-            st.error("❌ NOT FIT")
+            st.error("❌ Candidate is NOT FIT for the selected role")
 
     with col2:
 
         st.metric(
-            "Confidence Score",
+            "Prediction Confidence",
             f"{confidence:.2f}%"
         )
+
 
     # ----------------------------
     # Skills
@@ -107,7 +192,7 @@ if st.button("Analyze Resume"):
 
     with col3:
 
-        st.subheader("✅ Matched Skills")
+        st.subheader("✅ Matching Skills")
 
         if matched:
 
@@ -115,11 +200,11 @@ if st.button("Analyze Resume"):
                 st.success(skill)
 
         else:
-            st.info("No matching skills found.")
+            st.info("No matching skills were detected.")
 
     with col4:
 
-        st.subheader("❌ Missing Skills")
+        st.subheader("📌 Skills to Improve")
 
         if missing:
 
@@ -127,24 +212,42 @@ if st.button("Analyze Resume"):
                 st.warning(skill)
 
         else:
-            st.success("No missing skills.")
+            st.success("All required skills were identified.")
 
     # ----------------------------
     # Recommendation
     # ----------------------------
 
-    st.subheader("Recruiter Recommendation")
+    st.subheader("📋 Recruiter Recommendation")
 
-    if prediction == 1 and confidence >= 70:
+    if prediction == 1 and confidence >= 60:
 
         st.success(
-            "Candidate meets most of the requirements for this role. "
-            "Proceed to the next stage of recruitment."
+            """
+**Recommended for Interview**
+
+The candidate demonstrates strong alignment with the selected role based on the
+machine learning prediction and identified technical skills.
+"""
         )
 
     else:
 
-        st.error(
-            "Candidate does not currently satisfy enough requirements "
-            "for this role."
+        st.warning(
+            """
+**Further Skill Development Recommended**
+
+The candidate should strengthen the missing technical skills before progressing
+to the next stage of recruitment.
+"""
         )
+
+# ----------------------------
+# Footer
+# ----------------------------
+
+st.divider()
+
+st.caption(
+    "Built with ❤️ using Python, Scikit-learn and Streamlit | © 2026 Rukayat Issa"
+)
