@@ -1,14 +1,38 @@
 import streamlit as st
+import joblib
+from pypdf import PdfReader
 
+from utils import preprocess_resume, match_skills
+from skills import JOB_SKILLS
+
+
+# ----------------------------
+# Load Model
+# ----------------------------
+model = joblib.load("resume_classifier.pkl")
+vectorizer = joblib.load("tfidf_vectorizer.pkl")
+
+
+# ----------------------------
+# Page Config
+# ----------------------------
+st.set_page_config(
+    page_title="SmartHire NG",
+    page_icon="🇳🇬",
+    layout="wide"
+)
+
+
+# ----------------------------
+# Custom Styling
+# ----------------------------
 st.markdown("""
 <style>
 
-/* Main app */
 .main {
     padding-top: 2rem;
 }
 
-/* Buttons */
 .stButton > button {
     width: 100%;
     background-color: #0F62FE;
@@ -25,17 +49,10 @@ st.markdown("""
     color: white;
 }
 
-/* Text Area */
 textarea {
     border-radius: 12px !important;
 }
 
-/* Select Box */
-.stSelectbox {
-    border-radius: 10px;
-}
-
-/* Metric Card */
 [data-testid="stMetric"] {
     background-color: #F8F9FA;
     border: 1px solid #E6E6E6;
@@ -44,22 +61,9 @@ textarea {
     text-align: center;
 }
 
-/* Success Messages */
-[data-testid="stSuccess"] {
-    border-radius: 10px;
-}
-
-/* Warning Messages */
-[data-testid="stWarning"] {
-    border-radius: 10px;
-}
-
-/* Error Messages */
-[data-testid="stError"] {
-    border-radius: 10px;
-}
-
-/* Info Messages */
+[data-testid="stSuccess"],
+[data-testid="stWarning"],
+[data-testid="stError"],
 [data-testid="stInfo"] {
     border-radius: 10px;
 }
@@ -79,75 +83,135 @@ footer {
 </style>
 """, unsafe_allow_html=True)
 
-import joblib
-
-from utils import preprocess_resume, match_skills
-from skills import JOB_SKILLS
-
-# ----------------------------
-# Load Model
-# ----------------------------
-model = joblib.load("resume_classifier.pkl")
-vectorizer = joblib.load("tfidf_vectorizer.pkl")
-
-# ----------------------------
-# Page Config
-# ----------------------------
-st.set_page_config(
-    page_title="SmartHire NG",
-    page_icon="🇳🇬",
-    layout="wide"
-)
 
 # ----------------------------
 # Header
 # ----------------------------
 st.title("🇳🇬 SmartHire NG")
 
-st.subheader("AI-Powered Resume Screening System")
-
-st.markdown("""
-Welcome to **SmartHire NG**, an intelligent resume screening application designed
-to help recruiters evaluate graduate candidates using **Machine Learning** and
-**skill matching**.
-
-### How it works
-1. 🎯 Select a graduate job role.
-2. 📄 Paste the candidate's resume.
-3. 🔍 Click **Analyze Resume**.
-4. 📊 Review the prediction, confidence score, matched skills, and recommendation.
-""")
-
-st.info(
-    "💡 Tip: For the best results, use a resume that includes education, technical skills, projects, certifications, and work experience."
+st.caption(
+    "Helping recruiters make smarter hiring decisions with Artificial Intelligence."
 )
+
+st.subheader("AI Resume Screening for Graduate Recruitment")
+
+st.markdown(
+    """
+Welcome to **SmartHire NG**.
+
+This application helps recruiters screen graduate resumes using
+Machine Learning and skill matching.
+
+**How it works**
+1. Select a graduate role.
+2. Paste a resume or upload a PDF.
+3. Click **Analyze Resume**.
+4. View the prediction, confidence score, matched skills and recommendations.
+"""
+)
+
 
 # ----------------------------
 # Role Selection
 # ----------------------------
 selected_role = st.selectbox(
-    "🎯 Select Job Role",
+    "🎯 Select Graduate Role",
     list(JOB_SKILLS.keys())
 )
 
+
 # ----------------------------
-# Resume Input
+# Resume Input Method
 # ----------------------------
-resume_text = st.text_area(
-    "📄 Paste Candidate Resume",
-    height=250,
-    placeholder="Paste the candidate's resume here..."
+st.subheader("📄 Resume Input")
+
+input_method = st.radio(
+    "Choose how you want to provide the resume:",
+    ["Paste Resume Text", "Upload PDF"],
+    horizontal=True
 )
 
-st.divider()
+
+resume_text = ""
+
 
 # ----------------------------
-# Prediction
+# Paste Resume
 # ----------------------------
+if input_method == "Paste Resume Text":
+
+    resume_text = st.text_area(
+        "Paste the candidate's complete resume here",
+        height=250,
+        placeholder=(
+            "Paste the candidate's resume here "
+            "(education, skills, projects, certifications, and experience)..."
+        )
+    )
+
+
+# ----------------------------
+# PDF Upload
+# ----------------------------
+else:
+
+    uploaded_file = st.file_uploader(
+        "Upload candidate resume",
+        type=["pdf"],
+        help="Upload a PDF resume for automatic text extraction."
+    )
+
+    if uploaded_file is not None:
+
+        try:
+
+            pdf_reader = PdfReader(uploaded_file)
+
+            extracted_text = ""
+
+            for page in pdf_reader.pages:
+                page_text = page.extract_text()
+
+                if page_text:
+                    extracted_text += page_text + "\n"
+
+            resume_text = extracted_text
+
+            if resume_text.strip():
+
+                st.success("✅ Resume uploaded successfully.")
+
+                with st.expander("Preview Extracted Resume Text"):
+                    st.text(resume_text[:5000])
+
+            else:
+
+                st.warning(
+                    "The PDF does not appear to contain readable text. "
+                    "Please try another PDF or paste the resume text instead."
+                )
+
+        except Exception as e:
+
+            st.error(
+                "Unable to read this PDF. Please try another file "
+                "or paste the resume text instead."
+            )
+
+
+# ----------------------------
+# Analyze Resume
+# ----------------------------
+st.write("")
+
 if st.button("🔍 Analyze Resume"):
 
     if not resume_text.strip():
-        st.warning("⚠ Please paste a candidate's resume before analyzing.")
+
+        st.warning(
+            "Please paste a resume or upload a PDF before analyzing."
+        )
+
         st.stop()
 
     cleaned = preprocess_resume(resume_text)
@@ -167,19 +231,23 @@ if st.button("🔍 Analyze Resume"):
 
     st.divider()
 
+    # ----------------------------
+    # Prediction Result
+    # ----------------------------
+
     col1, col2 = st.columns(2)
 
     with col1:
 
         if prediction == 1:
-            st.success("✅ Candidate is FIT for the selected role")
+            st.success("✅ FIT")
         else:
-            st.error("❌ Candidate is NOT FIT for the selected role")
+            st.error("❌ NOT FIT")
 
     with col2:
 
         st.metric(
-            "Prediction Confidence",
+            "Confidence Score",
             f"{confidence:.2f}%"
         )
 
@@ -192,7 +260,7 @@ if st.button("🔍 Analyze Resume"):
 
     with col3:
 
-        st.subheader("✅ Matching Skills")
+        st.subheader("✅ Matched Skills")
 
         if matched:
 
@@ -200,11 +268,13 @@ if st.button("🔍 Analyze Resume"):
                 st.success(skill)
 
         else:
-            st.info("No matching skills were detected.")
+
+            st.info("No matching skills found.")
+
 
     with col4:
 
-        st.subheader("📌 Skills to Improve")
+        st.subheader("❌ Missing Skills")
 
         if missing:
 
@@ -212,35 +282,30 @@ if st.button("🔍 Analyze Resume"):
                 st.warning(skill)
 
         else:
-            st.success("All required skills were identified.")
+
+            st.success("No missing skills.")
+
 
     # ----------------------------
     # Recommendation
     # ----------------------------
 
-    st.subheader("📋 Recruiter Recommendation")
+    st.subheader("Recruiter Recommendation")
 
     if prediction == 1 and confidence >= 60:
 
         st.success(
-            """
-**Recommended for Interview**
-
-The candidate demonstrates strong alignment with the selected role based on the
-machine learning prediction and identified technical skills.
-"""
+            "Candidate meets most of the requirements for this role. "
+            "Proceed to the next stage of recruitment."
         )
 
     else:
 
-        st.warning(
-            """
-**Further Skill Development Recommended**
-
-The candidate should strengthen the missing technical skills before progressing
-to the next stage of recruitment.
-"""
+        st.error(
+            "Candidate does not currently satisfy enough requirements "
+            "for this role."
         )
+
 
 # ----------------------------
 # Footer
