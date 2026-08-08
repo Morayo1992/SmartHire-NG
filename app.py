@@ -106,7 +106,7 @@ Machine Learning and skill matching.
 1. Select a graduate role.
 2. Paste a resume or upload a PDF.
 3. Click **Analyze Resume**.
-4. View the prediction, confidence score, matched skills and recommendations.
+4. View the prediction, resume score, confidence, matched skills and recommendations.
 """
 )
 
@@ -121,7 +121,7 @@ selected_role = st.selectbox(
 
 
 # ----------------------------
-# Resume Input Method
+# Resume Input
 # ----------------------------
 st.subheader("📄 Resume Input")
 
@@ -130,7 +130,6 @@ input_method = st.radio(
     ["Paste Resume Text", "Upload PDF"],
     horizontal=True
 )
-
 
 resume_text = ""
 
@@ -170,6 +169,7 @@ else:
             extracted_text = ""
 
             for page in pdf_reader.pages:
+
                 page_text = page.extract_text()
 
                 if page_text:
@@ -191,7 +191,7 @@ else:
                     "Please try another PDF or paste the resume text instead."
                 )
 
-        except Exception as e:
+        except Exception:
 
             st.error(
                 "Unable to read this PDF. Please try another file "
@@ -214,6 +214,11 @@ if st.button("🔍 Analyze Resume"):
 
         st.stop()
 
+
+    # ----------------------------
+    # Machine Learning Prediction
+    # ----------------------------
+
     cleaned = preprocess_resume(resume_text)
 
     vector = vectorizer.transform([cleaned])
@@ -224,47 +229,113 @@ if st.button("🔍 Analyze Resume"):
 
     confidence = max(probability) * 100
 
+
+    # ----------------------------
+    # Skill Matching
+    # ----------------------------
+
     matched, missing = match_skills(
         resume_text,
         JOB_SKILLS[selected_role]
     )
 
+
+    # ----------------------------
+    # Skill Match Percentage
+    # ----------------------------
+
+    total_required_skills = len(
+        JOB_SKILLS[selected_role]
+    )
+
+    if total_required_skills > 0:
+
+        skill_match_percentage = (
+            len(matched) / total_required_skills
+        ) * 100
+
+    else:
+
+        skill_match_percentage = 0
+
+
+    # ----------------------------
+    # Overall Resume Score
+    # ----------------------------
+
+    resume_score = (
+        (confidence * 0.70)
+        + (skill_match_percentage * 0.30)
+    )
+
+
+    # ----------------------------
+    # Results Divider
+    # ----------------------------
+
     st.divider()
+
+    st.subheader("📊 Resume Assessment")
+
+
+    # ----------------------------
+    # Main Score Cards
+    # ----------------------------
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+
+        st.metric(
+            "Resume Score",
+            f"{resume_score:.2f}/100"
+        )
+
+    with col2:
+
+        st.metric(
+            "Skill Match",
+            f"{skill_match_percentage:.0f}%"
+        )
+
+    with col3:
+
+        st.metric(
+            "ML Confidence",
+            f"{confidence:.2f}%"
+        )
+
 
     # ----------------------------
     # Prediction Result
     # ----------------------------
 
-    col1, col2 = st.columns(2)
+    st.subheader("Screening Result")
 
-    with col1:
+    if prediction == 1:
 
-        if prediction == 1:
-            st.success("✅ FIT")
-        else:
-            st.error("❌ NOT FIT")
+        st.success("✅ FIT")
 
-    with col2:
+    else:
 
-        st.metric(
-            "Confidence Score",
-            f"{confidence:.2f}%"
-        )
+        st.error("❌ NOT FIT")
 
 
     # ----------------------------
     # Skills
     # ----------------------------
 
-    col3, col4 = st.columns(2)
+    col4, col5 = st.columns(2)
 
-    with col3:
+
+    with col4:
 
         st.subheader("✅ Matched Skills")
 
         if matched:
 
             for skill in matched:
+
                 st.success(skill)
 
         else:
@@ -272,13 +343,14 @@ if st.button("🔍 Analyze Resume"):
             st.info("No matching skills found.")
 
 
-    with col4:
+    with col5:
 
         st.subheader("❌ Missing Skills")
 
         if missing:
 
             for skill in missing:
+
                 st.warning(skill)
 
         else:
@@ -287,10 +359,27 @@ if st.button("🔍 Analyze Resume"):
 
 
     # ----------------------------
-    # Recommendation
+    # Skill Match Progress
+    # ----------------------------
+
+    st.subheader("Skill Match Progress")
+
+    st.progress(
+        min(skill_match_percentage / 100, 1.0)
+    )
+
+    st.caption(
+        f"{len(matched)} of {total_required_skills} "
+        f"required skills matched."
+    )
+
+
+    # ----------------------------
+    # Recruiter Recommendation
     # ----------------------------
 
     st.subheader("Recruiter Recommendation")
+
 
     if prediction == 1 and confidence >= 60:
 
