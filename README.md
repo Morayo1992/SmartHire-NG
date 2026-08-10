@@ -18,6 +18,9 @@ https://smarthire-ng-kyappppuhzxbkp5pnza3qta4.streamlit.app/
 **GitHub Repository:**  
 https://github.com/Morayo1992/SmartHire-NG
 
+Demo Video
+https://drive.google.com/file/d/1rW7_7kHWyVErEmi7tIvt8f1xL_C16HFf/view?usp=sharing
+
 ---
 
 ## 🎯 Problem Statement
